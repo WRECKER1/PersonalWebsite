@@ -29,14 +29,15 @@ h1{font:700 clamp(28px,3vw,40px)/1.05 'Barlow Condensed',Barlow,sans-serif;lette
 .score div{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:3px 12px 4px;min-width:74px}
 .score dt{font-size:13px;color:var(--mute);line-height:1.3}
 .score dd{margin:0;font:600 26px/1.1 'Barlow Condensed',sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
-.score dd small{font:500 13px/1.2 Barlow,sans-serif;color:var(--mute);align-self:flex-end;padding-bottom:3px;white-space:nowrap}
 .dots{display:inline-flex;gap:2px;flex-wrap:wrap;max-width:96px}
 .dots i{width:8px;height:8px;border-radius:50%;box-shadow:inset -1px -1px 0 rgba(0,0,0,.35)}
 .game{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);grid-template-areas:"tbl aim" "notes aim";gap:16px 18px;padding-bottom:28px;align-items:start}
 .tbl{grid-area:tbl}
 .tw{position:relative;width:100%;aspect-ratio:3879/2088;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
 .tw canvas{position:absolute;inset:0;width:100%;height:100%}
-.cap{margin:8px 2px 0;font-size:14px;color:var(--mute)}
+.capr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px;margin:8px 2px 0}
+.cap{margin:0;font-size:14px;color:var(--mute)}
+.tally{margin:0;font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
 .aim{grid-area:aim;background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "av" "ctl";gap:12px}
 .q{grid-area:q}
 h2{font:600 clamp(22px,2vw,26px)/1.12 'Barlow Condensed',Barlow,sans-serif;margin:0;text-wrap:balance}
@@ -92,7 +93,6 @@ h3{font:600 19px/1.15 'Barlow Condensed',sans-serif;margin:0 0 6px}
 .score div{min-width:0;flex:1;padding:2px 8px 3px}
 .score dd{font-size:21px}
 .score{width:100%}
-.score .bp{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:5px}
 .aim{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "av" "ctl";padding:12px}
 .av{height:214px}
 .kb{display:none}
@@ -113,13 +113,12 @@ h3{font:600 19px/1.15 'Barlow Condensed',sans-serif;margin:0 0 6px}
     <div><dt>Highest</dt><dd id="sHigh">0</dd></div>
     <div><dt>Pots</dt><dd id="sPots">0/0</dd></div>
     <div><dt>Avg error</dt><dd id="sErr">–</dd></div>
-    <div class="bp"><dt id="bpL">Your balls played</dt><dd><span id="sAll">0</span><small id="sYou"></small></dd></div>
   </dl>
 </header>
 <main class="game">
   <section class="tbl" aria-label="Table">
     <div class="tw" id="tw"><canvas id="tc" role="img" aria-label="Snooker table seen from above"></canvas></div>
-    <p class="cap" id="cap">To scale: 12 ft table, 52.5 mm balls. Every shot is a plain stun shot, no side.</p>
+    <div class="capr"><p class="cap" id="cap">To scale: 12 ft table, 52.5 mm balls. Every shot is a plain stun shot, no side.</p><p class="tally" id="tally"></p></div>
   </section>
   <section class="aim" aria-label="Aim">
     <div class="q"><h2 id="q">Where do you aim?</h2>
@@ -165,7 +164,8 @@ let high={};try{high=JSON.parse(localStorage.getItem('snk-aim-high')||'{}')||{}}
 // Balls played to date: this browser's own count, and the site-wide total from /api/snooker/balls when the site has it.
 const API='/api/snooker/balls',fmtN=n=>n.toLocaleString('en-IN');
 let mine=0,total=null;try{mine=Math.max(0,parseInt(localStorage.getItem('snk-aim-played')||'0',10)||0)}catch(e){}
-function tally(){$('bpL').textContent=total===null?'Your balls played':'Balls played to date';$('sAll').textContent=fmtN(total===null?mine:total);$('sYou').textContent=total===null?'':`you ${fmtN(mine)}`}
+const balls=n=>`${fmtN(n)} ball${n===1?'':'s'}`;
+function tally(){$('tally').textContent=total!==null?`${balls(total)} played here${mine?` · ${fmtN(mine)} by you`:''}`:mine?`${balls(mine)} played by you`:''}
 const takeTotal=d=>{if(d&&typeof d.count==='number'&&isFinite(d.count)){total=Math.max(d.count,total||0);tally()}};
 function loadTotal(){if(!/^https?:$/.test(location.protocol))return;fetch(API,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(takeTotal).catch(()=>{})}
 function countBall(){mine++;try{localStorage.setItem('snk-aim-played',String(mine))}catch(e){}if(total!==null)total++;tally();
