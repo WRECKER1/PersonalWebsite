@@ -29,6 +29,7 @@ h1{font:700 clamp(28px,3vw,40px)/1.05 'Barlow Condensed',Barlow,sans-serif;lette
 .score div{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:3px 12px 4px;min-width:74px}
 .score dt{font-size:13px;color:var(--mute);line-height:1.3}
 .score dd{margin:0;font:600 26px/1.1 'Barlow Condensed',sans-serif;white-space:nowrap;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.score dd small{font:500 13px/1.2 Barlow,sans-serif;color:var(--mute);align-self:flex-end;padding-bottom:3px;white-space:nowrap}
 .dots{display:inline-flex;gap:2px;flex-wrap:wrap;max-width:96px}
 .dots i{width:8px;height:8px;border-radius:50%;box-shadow:inset -1px -1px 0 rgba(0,0,0,.35)}
 .game{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);grid-template-areas:"tbl aim" "notes aim";gap:16px 18px;padding-bottom:28px;align-items:start}
@@ -91,6 +92,7 @@ h3{font:600 19px/1.15 'Barlow Condensed',sans-serif;margin:0 0 6px}
 .score div{min-width:0;flex:1;padding:2px 8px 3px}
 .score dd{font-size:21px}
 .score{width:100%}
+.score .bp{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-block:5px}
 .aim{grid-template-columns:minmax(0,1fr);grid-template-areas:"q" "av" "ctl";padding:12px}
 .av{height:214px}
 .kb{display:none}
@@ -111,6 +113,7 @@ h3{font:600 19px/1.15 'Barlow Condensed',sans-serif;margin:0 0 6px}
     <div><dt>Highest</dt><dd id="sHigh">0</dd></div>
     <div><dt>Pots</dt><dd id="sPots">0/0</dd></div>
     <div><dt>Avg error</dt><dd id="sErr">–</dd></div>
+    <div class="bp"><dt id="bpL">Your balls played</dt><dd><span id="sAll">0</span><small id="sYou"></small></dd></div>
   </dl>
 </header>
 <main class="game">
@@ -159,6 +162,14 @@ const $=i=>document.getElementById(i);
 const tc=$('tc'),ac=$('ac'),tw=$('tw'),av=$('av'),resEl=$('res'),playB=$('play'),skipB=$('skip');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let high={};try{high=JSON.parse(localStorage.getItem('snk-aim-high')||'{}')||{}}catch(e){high={}}
+// Balls played to date: this browser's own count, and the site-wide total from /api/snooker/balls when the site has it.
+const API='/api/snooker/balls',fmtN=n=>n.toLocaleString('en-IN');
+let mine=0,total=null;try{mine=Math.max(0,parseInt(localStorage.getItem('snk-aim-played')||'0',10)||0)}catch(e){}
+function tally(){$('bpL').textContent=total===null?'Your balls played':'Balls played to date';$('sAll').textContent=fmtN(total===null?mine:total);$('sYou').textContent=total===null?'':`you ${fmtN(mine)}`}
+const takeTotal=d=>{if(d&&typeof d.count==='number'&&isFinite(d.count)){total=Math.max(d.count,total||0);tally()}};
+function loadTotal(){if(!/^https?:$/.test(location.protocol))return;fetch(API,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(takeTotal).catch(()=>{})}
+function countBall(){mine++;try{localStorage.setItem('snk-aim-played',String(mine))}catch(e){}if(total!==null)total++;tally();
+  if(/^https?:$/.test(location.protocol))fetch(API,{method:'POST'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&typeof d.count==='number'){total=d.count;tally()}}).catch(()=>{})}
 const st={lv:'club',shot:null,x:0,brk:0,dots:[],pots:0,shots:0,err:0,errN:0,guide:false,phase:'aim',practice:false,reveal:false,res:null};
 let G=null,sim=null,trails=null,anim={},aimDirty=true,AV={cx:0,k:1};
 
@@ -364,7 +375,7 @@ function ui(){
     resEl.innerHTML=`<p class="rh">${r.head}</p><p>${r.body}</p><p class="win">Pot window: ${r.win}. Gold line marks its centre, gold dot the contact point.</p>${r.note?`<p class="nt">${r.note}</p>`:''}`}
 }
 function play(){if(st.phase!=='aim'||!st.shot)return;sim=mkSim(st.shot,st.x);trails=[[[...st.shot.C]],[[...st.shot.O]]];
-  st.phase=reduce?'roll':'strike';anim={t0:performance.now(),acc:0,scale:1.25,obT:0};ui()}
+  st.phase=reduce?'roll':'strike';anim={t0:performance.now(),acc:0,scale:1.25,obT:0};countBall();ui()}
 function finish(){
   const sh=st.shot,c=sim.b[0],o=sim.b[1],bn=BALLS[sh.ball].n,tp=G.pk[sh.pk],[w0,w1]=sh.win,xc=(w0+w1)/2,e=st.x-xc,ae=Math.abs(e);
   const potted=!o.on&&o.p===sh.pk,inoff=!c.on,contact=!!sim.first;let ok=false,head,body,note='';
@@ -417,6 +428,7 @@ function start(d){
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(st.phase!=='aim')return;e.preventDefault();setX(st.x+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?1:.1))}
     else if(e.key==='Enter'){e.preventDefault();st.phase==='result'?newShot():play()}});
   const ro=new ResizeObserver(()=>{aimDirty=true});ro.observe(av);
+  tally();loadTotal();
   requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(()=>({lv:st.lv,brk:st.brk,dots:st.dots,pots:st.pots,shots:st.shots,err:st.err,errN:st.errN,guide:st.guide,shot:st.shot,x:st.x,practice:st.practice||st.phase!=='aim',reveal:st.reveal}));

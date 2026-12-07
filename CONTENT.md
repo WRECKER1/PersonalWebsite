@@ -102,6 +102,14 @@ with JavaScript off are not counted.
   (or `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`), which the site picks up
   automatically. Without it the counter hides itself.
 
+## Snooker practice page
+`/snooker_practice` is a standalone page kept as plain HTML in
+`public/snooker_practice/index.html`. Its "Balls played to date" tally counts every
+shot struck by anyone, stored the same way as the visitor counter (Redis key
+`snooker:balls`, or `.data/snooker-balls.json` locally). Each player also sees their
+own count, kept in their browser. Without a Redis store on Vercel, the page shows
+only the player's own count.
+
 ## YAML tips
 - Indentation matters; use spaces, not tabs.
 - Put text containing `:` or starting with `[` in quotes.
